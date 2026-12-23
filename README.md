@@ -1,5 +1,7 @@
 # StegoVault
 
+[Live demo](https://stegovault-harshkumarkaran13.onrender.com) · [Deploy your own copy](https://render.com/deploy?repo=https://github.com/Harshkumarkaran13/StegoVault)
+
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Harshkumarkaran13/StegoVault)
 
 StegoVault is an image-steganography utility that encrypts a text message or file, embeds the encrypted bytes into a cover image, and divides the recovery key into threshold shares.
@@ -32,7 +34,7 @@ The repository includes [`render.yaml`](render.yaml) for a free Render web servi
 
 The free service accepts images up to 1,048,576 pixels, serializes image processing, and limits processing requests to 12 per minute per client. Render's free web services sleep after 15 minutes without traffic; waking up can take about a minute. Their local filesystem is temporary and is cleared when the service restarts, redeploys, or sleeps. See [Render's free service limitations](https://render.com/docs/free).
 
-To create a service, use the Deploy to Render button above, connect the private GitHub repository to Render if prompted, and review the free web service in Render before deploying it. The service URL can then be added here and to the GitHub repository.
+The hosted demo is available at [stegovault-harshkumarkaran13.onrender.com](https://stegovault-harshkumarkaran13.onrender.com). It may take about a minute to wake after an idle period. To create another copy, use the Deploy to Render button above and connect the GitHub repository to Render if prompted.
 
 ## Protect a payload
 

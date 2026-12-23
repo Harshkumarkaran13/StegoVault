@@ -1,0 +1,1 @@
+"""Transform-domain image embedding."""

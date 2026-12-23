@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6f8">
+  <title>StegoVault · Local image utility</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <main class="main">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="StegoVault home"><span class="brand-mark" aria-hidden="true">SV</span><span><b>StegoVault</b><small>Local image utility</small></span></a>
+        <nav class="top-tabs" aria-label="Workflows">
+          <button class="top-tab active" data-tab="encode">Protect a payload</button>
+          <button class="top-tab" data-tab="recover">Recover a payload</button>
+        </nav>
+        <div class="local-pill"><span></span> Runs on this device</div>
+      </header>
+
+      <section class="page-head">
+        <div class="crumb">StegoVault <span>/</span> <b id="crumb-title">Protect a payload</b></div>
+        <h1 id="page-title">Hide an encrypted payload in an image</h1>
+        <p class="lead">Choose a cover image, encrypt a message or file, then save the carrier and recovery shares.</p>
+      </section>
+
+      <nav class="mobile-tabs" aria-label="StegoVault workflows">
+        <button class="mobile-tab active" data-tab="encode">Protect a payload</button>
+        <button class="mobile-tab" data-tab="recover">Recover a payload</button>
+      </nav>
+
+      <section id="encode-panel" class="panel active-panel">
+        <form id="encode-form">
+          <div class="workspace-grid">
+            <div class="form-column">
+              <section class="form-section">
+                <div class="section-title"><span class="step">1</span><div><h2>Cover image</h2><p>Use a detailed PNG, JPEG, or WebP. The encoded result is saved as PNG.</p></div></div>
+                <label class="dropzone" id="cover-drop" for="cover-image">
+                  <input id="cover-image" name="image" type="file" accept="image/png,image/jpeg,image/webp" required>
+                  <div id="cover-empty" class="drop-content"><div class="upload-glyph">↑</div><strong>Drop an image here or browse</strong><small>PNG, JPEG, or WebP · Up to 20 MB</small></div>
+                  <div id="cover-preview" class="cover-preview hidden"><img id="preview-image" alt="Selected cover preview"><div><b id="cover-name"></b><span id="cover-size"></span><span id="capacity-text" class="capacity"></span></div><button id="clear-cover" class="icon-button" type="button" aria-label="Remove cover image">Remove</button></div>
+                </label>
+              </section>
+
+              <section class="form-section">
+                <div class="section-title"><span class="step">2</span><div><h2>Payload</h2><p>Choose one text message or one file to encrypt.</p></div></div>
+                <div class="segmented" role="tablist" aria-label="Payload type"><button class="segment active" type="button" data-payload="text">Text message</button><button class="segment" type="button" data-payload="file">File</button></div>
+                <div id="text-payload" class="payload-card"><label for="payload-text">Message</label><textarea id="payload-text" name="payload_text" rows="5" maxlength="16000" placeholder="Enter text to encrypt" required></textarea><div class="field-foot"><span>Encrypted with AES-256-GCM</span><span id="text-count">0 / 16,000</span></div></div>
+                <div id="file-payload" class="payload-card hidden"><label for="payload-file">File</label><label class="file-picker" for="payload-file"><input id="payload-file" type="file"><span class="file-symbol">↥</span><span><b id="payload-file-name">Choose a file</b><small>Any file type · Up to 1 MB</small></span><span class="file-browse">Browse</span></label></div>
+              </section>
+            </div>
+
+            <aside class="settings-column">
+              <section class="form-section">
+                <div class="section-title"><span class="step">3</span><div><h2>Recovery shares</h2><p>Split the encryption key between trusted holders.</p></div></div>
+                <div class="settings-card">
+                  <div class="setting-row"><div><label for="total-shares">Number of shares</label><small>Choose 2 to 5 shares.</small></div><select id="total-shares" name="total_shares"><option value="3" selected>3 shares</option><option value="4">4 shares</option><option value="5">5 shares</option></select></div>
+                  <div class="setting-row"><div><label for="threshold">Shares needed to recover</label><small>Any selected threshold can reconstruct the key.</small></div><select id="threshold" name="threshold"><option value="2" selected>2 of 3</option></select></div>
+                  <p class="share-note"><b>Keep shares separate.</b> Anyone with enough shares and the carrier can recover the payload.</p>
+                </div>
+              </section>
+
+              <section class="algorithm-card" aria-labelledby="method-heading">
+                <h2 id="method-heading">Processing steps</h2>
+                <ol class="algorithm-list">
+                  <li><b>AES-256-GCM</b><span>Encrypt and authenticate the payload</span></li>
+                  <li><b>Shamir secret sharing</b><span>Split the random encryption key</span></li>
+                  <li><b>Arnold permutation + DCT</b><span>Reorder and embed payload bits</span></li>
+                </ol>
+                <p class="algorithm-foot">Resizing or JPEG recompression can destroy embedded data.</p>
+              </section>
+
+              <button id="encode-button" class="primary-button" type="submit">Encrypt and create carrier</button>
+              <p class="button-caption">Files are processed by the local service; no remote service is used.</p>
+            </aside>
+          </div>
+        </form>
+
+        <section id="encode-result" class="result-card hidden" aria-live="polite">
+          <div class="result-top"><span class="result-check">✓</span><div><h2>Carrier created</h2><p>Save the PNG and enough shares to meet the recovery threshold.</p></div></div>
+          <div id="result-stats" class="stats-row"></div>
+          <div class="downloads"><button id="download-carrier" class="download-card"><span class="download-icon">↓</span><span><b>Save carrier image</b><small>PNG · stegovault-carrier.png</small></span></button><div class="shares-download"><div class="shares-heading"><b>Recovery shares</b><small id="shares-caption">Save each one separately</small></div><div id="share-buttons" class="share-buttons"></div></div></div>
+          <p class="result-warning">Keep the carrier and shares in separate places. The app clears them when you refresh or leave this page.</p>
+        </section>
+      </section>
+
+      <section id="recover-panel" class="panel hidden">
+        <section class="recovery-intro"><h2>Recover a payload</h2><p>Select the carrier and enough matching share files to reconstruct the key.</p></section>
+        <form id="recover-form">
+          <div class="recover-grid">
+            <div><label class="field-label" for="recover-image">Carrier image</label><label class="recovery-drop" for="recover-image"><input id="recover-image" type="file" accept="image/png,image/jpeg,image/webp" required><span class="recovery-icon">▧</span><span><b id="recover-image-label">Choose the encoded image</b><small>PNG, JPEG, or WebP</small></span><span class="file-browse">Browse</span></label></div>
+            <div><label class="field-label" for="recover-shares">Recovery shares</label><label class="recovery-drop" for="recover-shares"><input id="recover-shares" type="file" accept=".svshare,application/json" multiple required><span class="recovery-icon">◈</span><span><b id="recover-shares-label">Choose matching share files</b><small>Upload 2 to 5 shares</small></span><span class="file-browse">Browse</span></label></div>
+          </div>
+          <p class="recover-callout">Shares must belong to this carrier. StegoVault checks the key fingerprint and AES-GCM authentication before returning the payload.</p>
+          <button id="recover-button" class="primary-button recover-submit" type="submit">Recover payload</button>
+        </form>
+        <section id="recover-result" class="result-card hidden" aria-live="polite"><div class="result-top"><span class="result-check">✓</span><div><h2>Payload recovered</h2><p id="recover-file-meta"></p></div></div><div id="recovered-text-wrap" class="recovered-text hidden"><label>Recovered message</label><pre id="recovered-text"></pre></div><button id="download-payload" class="download-card recovered-download"><span class="download-icon">↓</span><span><b>Save recovered payload</b><small id="download-payload-name"></small></span></button></section>
+      </section>
+
+      <footer class="page-footer"><span>StegoVault · Local prototype</span><a href="/api/docs">API reference</a></footer>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -36,6 +36,7 @@ a { color: var(--accent); }
 .local-pill { display: flex; align-items: center; gap: 8px; margin-left: auto; color: #45635e; font-size: 12px; }
 .local-pill span { width: 8px; height: 8px; background: #27806d; border-radius: 50%; }
 .page-head { padding: 33px 0 23px; }
+.deploy-notice { max-width: 780px; margin: 14px 0 0; border: 1px solid #e0c992; border-left: 3px solid #bb8b2f; border-radius: 5px; background: #fff9e9; padding: 10px 12px; color: #675125; font-size: 12px; line-height: 1.5; }
 .crumb { margin-bottom: 16px; color: var(--muted); font-size: 12px; }
 .crumb span { padding: 0 7px; color: #98a2ad; }
 .crumb b { color: var(--text); font-weight: 550; }

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import math
+import os
 import struct
 import warnings
 
@@ -20,7 +21,9 @@ HEADER_BYTES = struct.calcsize(HEADER_FORMAT)
 HEADER_REPEATS = 3
 HEADER_BLOCKS = HEADER_BYTES * 8 * HEADER_REPEATS
 QIM_STEP = 14.0
-MAX_PIXELS = 12_000_000
+MAX_PIXELS = int(os.environ.get("STEGOVAULT_MAX_PIXELS", "12000000"))
+if not 65_536 <= MAX_PIXELS <= 12_000_000:
+    raise RuntimeError("STEGOVAULT_MAX_PIXELS must be between 65,536 and 12,000,000.")
 MAX_DIMENSION = 8192
 
 

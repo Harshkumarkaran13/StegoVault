@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: stegovault-harshkumarkaran13
+    runtime: python
+    plan: free
+    branch: main
+    buildCommand: pip install -r requirements.lock
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*' --limit-concurrency 8 --timeout-keep-alive 5
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.11
+      - key: STEGOVAULT_DEPLOYMENT
+        value: public_demo
+      - key: STEGOVAULT_MAX_PIXELS
+        value: "1048576"

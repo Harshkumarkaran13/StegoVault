@@ -279,3 +279,12 @@ function initialize() {
 }
 
 initialize();
+fetch("/api/config", { cache: "no-store" })
+  .then((response) => responseJson(response))
+  .then((config) => {
+    if (!config.payload_warning) return;
+    $("#public-notice").classList.remove("hidden");
+    $(".local-pill").lastChild.textContent = " Public demo";
+    $(".button-caption").textContent = "Uploads are sent to the hosted service. Do not submit confidential content.";
+  })
+  .catch(() => {});

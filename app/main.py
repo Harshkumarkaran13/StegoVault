@@ -1,13 +1,16 @@
-"""Loopback-only API and web application for StegoVault."""
+"""Local API and optional Render demo for StegoVault."""
 
 from __future__ import annotations
 
 import base64
+import os
+from asyncio import Semaphore
 from pathlib import Path
+from time import monotonic
 from typing import Annotated
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from app import __version__
@@ -20,12 +23,18 @@ MAX_IMAGE_BYTES = 20 * 1024 * 1024
 MAX_PAYLOAD_BYTES = 1024 * 1024
 MAX_SHARE_FILES = 5
 MAX_SHARE_BYTES = 4096
+PUBLIC_DEMO = os.environ.get("STEGOVAULT_DEPLOYMENT") == "public_demo"
+MAX_REQUEST_BYTES = MAX_IMAGE_BYTES + MAX_PAYLOAD_BYTES + 1024 * 1024
+RATE_WINDOW_SECONDS = 60
+RATE_LIMIT = 12
+_rate_buckets: dict[str, list[float]] = {}
+_processing = Semaphore(1)
 
 app = FastAPI(
     title="StegoVault",
     version=__version__,
     description=(
-        "Local image-steganography prototype using AES-256-GCM, threshold recovery shares, "
+        "Image-steganography prototype using AES-256-GCM, threshold recovery shares, "
         "Arnold-grid permutation, and DCT quantization embedding."
     ),
     docs_url=None,
@@ -36,6 +45,37 @@ app = FastAPI(
 
 @app.middleware("http")
 async def local_security_headers(request, call_next):
+    if PUBLIC_DEMO and request.method == "POST" and request.url.path in {
+        "/api/capacity",
+        "/api/encode",
+        "/api/recover",
+    }:
+        raw_length = request.headers.get("content-length")
+        if raw_length:
+            try:
+                if int(raw_length) > MAX_REQUEST_BYTES:
+                    return JSONResponse(status_code=413, content={"detail": "Request is too large."})
+            except ValueError:
+                return JSONResponse(status_code=400, content={"detail": "Invalid request length."})
+
+        client_ip = request.client.host if request.client else "unknown"
+        now = monotonic()
+        cutoff = now - RATE_WINDOW_SECONDS
+        if len(_rate_buckets) >= 2048 and client_ip not in _rate_buckets:
+            for old_ip, timestamps in tuple(_rate_buckets.items()):
+                if not timestamps or timestamps[-1] <= cutoff:
+                    _rate_buckets.pop(old_ip, None)
+            if len(_rate_buckets) >= 2048:
+                return JSONResponse(status_code=503, content={"detail": "The demo is temporarily busy."})
+        timestamps = [stamp for stamp in _rate_buckets.get(client_ip, []) if stamp > cutoff]
+        if len(timestamps) >= RATE_LIMIT:
+            retry_after = max(1, int(RATE_WINDOW_SECONDS - (now - timestamps[0])))
+            response = JSONResponse(status_code=429, content={"detail": "Too many requests. Wait a minute and try again."})
+            response.headers["Retry-After"] = str(retry_after)
+            return response
+        timestamps.append(now)
+        _rate_buckets[client_ip] = timestamps
+
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"
@@ -50,6 +90,11 @@ async def local_security_headers(request, call_next):
 @app.get("/api/health")
 def health() -> dict[str, str | bool]:
     return {"status": "ok", "product": "StegoVault", "version": __version__, "storage": "request_scoped"}
+
+
+@app.get("/api/config")
+def public_config() -> dict[str, str | bool]:
+    return {"deployment": "public_demo" if PUBLIC_DEMO else "local", "payload_warning": PUBLIC_DEMO}
 
 
 @app.get("/")
@@ -85,7 +130,8 @@ async def _read_bounded(upload: UploadFile, maximum: int, label: str) -> bytes:
 async def image_capacity(image: Annotated[UploadFile, File(...)]) -> dict[str, int | float]:
     image_bytes = await _read_bounded(image, MAX_IMAGE_BYTES, "Cover image")
     try:
-        return await run_in_threadpool(capacity, image_bytes)
+        async with _processing:
+            return await run_in_threadpool(capacity, image_bytes)
     except StegoError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -106,6 +152,8 @@ async def encode(
     image_bytes = await _read_bounded(image, MAX_IMAGE_BYTES, "Cover image")
     if payload_file is None:
         content = payload_text.encode("utf-8")
+        if len(content) > MAX_PAYLOAD_BYTES:
+            raise HTTPException(status_code=413, detail=f"Text payload exceeds the {MAX_PAYLOAD_BYTES:,}-byte limit.")
         kind = "text"
         filename = "message.txt"
         mime_type = "text/plain; charset=utf-8"
@@ -117,17 +165,18 @@ async def encode(
     if not content:
         raise HTTPException(status_code=400, detail="Choose a non-empty text message or file.")
     try:
-        stego, shares, stats = await run_in_threadpool(
-            create_vault,
-            image_bytes,
-            content,
-            kind=kind,
-            filename=filename,
-            mime_type=mime_type,
-            threshold=threshold,
-            total_shares=total_shares,
-            arnold_iterations=arnold_iterations,
-        )
+        async with _processing:
+            stego, shares, stats = await run_in_threadpool(
+                create_vault,
+                image_bytes,
+                content,
+                kind=kind,
+                filename=filename,
+                mime_type=mime_type,
+                threshold=threshold,
+                total_shares=total_shares,
+                arnold_iterations=arnold_iterations,
+            )
     except VaultError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {
@@ -151,7 +200,8 @@ async def recover(
     image_bytes = await _read_bounded(image, MAX_IMAGE_BYTES, "Carrier image")
     share_bytes = [await _read_bounded(item, MAX_SHARE_BYTES, "Recovery share") for item in shares]
     try:
-        payload = await run_in_threadpool(recover_vault, image_bytes, share_bytes)
+        async with _processing:
+            payload = await run_in_threadpool(recover_vault, image_bytes, share_bytes)
     except VaultError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {

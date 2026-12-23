@@ -9,10 +9,10 @@
 </head>
 <body>
   <main class="main">
-    <header class="topbar"><a class="brand" href="/">← StegoVault</a><div class="local-pill"><span></span> LOCAL API</div></header>
-    <section class="page-head"><div><div class="eyebrow"><span class="eyebrow-line"></span> DEVELOPER REFERENCE</div><h1>StegoVault<br><em>local API.</em></h1><p class="lead">This loopback service accepts multipart uploads and returns encrypted carrier data and recovery shares.</p></div></section>
+    <header class="topbar"><a class="brand" href="/">← StegoVault</a><div class="local-pill"><span></span> API REFERENCE</div></header>
+    <section class="page-head"><div><h1>StegoVault API</h1><p class="lead">The service accepts multipart uploads and returns encrypted carrier data and recovery shares.</p></div></section>
     <section class="result-card">
-      <div class="section-title"><span class="step">01</span><div><h2>Endpoints</h2><p>All routes are served by the local app. The schema is available at <a href="/api/openapi.json">/api/openapi.json</a>.</p></div></div>
+      <div class="section-title"><span class="step">1</span><div><h2>Endpoints</h2><p>The schema is available at <a href="/api/openapi.json">/api/openapi.json</a>.</p></div></div>
       <div class="downloads">
         <article class="payload-card"><label>GET /api/health</label><p>Returns service status, product version, and request-scoped storage mode.</p></article>
         <article class="payload-card"><label>POST /api/capacity</label><p>Multipart field <code>image</code>: PNG, JPEG, or WebP cover. Returns dimensions and an estimated payload size.</p></article>
@@ -20,8 +20,8 @@
         <article class="payload-card"><label>POST /api/recover</label><p>Multipart fields: <code>image</code> for the carrier and repeated <code>shares</code> files (2–5). Returns the authenticated payload as base64.</p></article>
       </div>
     </section>
-    <section class="result-card"><div class="section-title"><span class="step">02</span><div><h2>Limits</h2><p>Images: maximum 20 MB, 12 million pixels, and 8192 pixels per side. Payload files: maximum 1 MB. Shares: maximum 4096 bytes each. The API is intended for loopback use only.</p></div></div></section>
-    <footer class="page-footer"><span>STEGOVAULT <i>·</i> LOCAL API REFERENCE</span><span><a href="/">BACK TO WORKSPACE</a></span></footer>
+    <section class="result-card"><div class="section-title"><span class="step">2</span><div><h2>Limits</h2><p>Images: maximum 20 MB, 12 million pixels locally and 1,048,576 pixels in public-demo mode, with no side longer than 8192 pixels. Payload files: maximum 1 MB. Shares: maximum 4096 bytes each. Public-demo processing is rate limited and is not intended for confidential data.</p></div></div></section>
+    <footer class="page-footer"><span>StegoVault · API reference</span><a href="/">Back to workspace</a></footer>
   </main>
 </body>
 </html>

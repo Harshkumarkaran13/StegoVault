@@ -1,6 +1,8 @@
 # StegoVault
 
-StegoVault is a local image privacy studio that encrypts a text message or file, embeds the encrypted bytes into a cover image, and divides the recovery key into threshold shares.
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Harshkumarkaran13/StegoVault)
+
+StegoVault is an image-steganography utility that encrypts a text message or file, embeds the encrypted bytes into a cover image, and divides the recovery key into threshold shares.
 
 ## Quick start on Windows
 
@@ -23,6 +25,14 @@ py -3.12 -m venv .venv
 ```
 
 The lock file records the dependency versions used to build this project. `requirements.in` lists the direct packages.
+
+## Free public demo
+
+The repository includes [`render.yaml`](render.yaml) for a free Render web service. The deployment uses the public-demo mode: selected content is sent to the hosted app over HTTPS and encrypted by the service. Do not submit confidential content. The service has no accounts or user authorization, and the project has not had an independent security review.
+
+The free service accepts images up to 1,048,576 pixels, serializes image processing, and limits processing requests to 12 per minute per client. Render's free web services sleep after 15 minutes without traffic; waking up can take about a minute. Their local filesystem is temporary and is cleared when the service restarts, redeploys, or sleeps. See [Render's free service limitations](https://render.com/docs/free).
+
+To create a service, use the Deploy to Render button above, connect the private GitHub repository to Render if prompted, and review the free web service in Render before deploying it. The service URL can then be added here and to the GitHub repository.
 
 ## Protect a payload
 
@@ -53,7 +63,7 @@ Carrier PNG + threshold shares -> key reconstruction -> AES-GCM verification -> 
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/api/health` | Local service status |
+| `GET` | `/api/health` | Service status |
 | `POST` | `/api/capacity` | Inspect dimensions and estimated payload capacity |
 | `POST` | `/api/encode` | Encrypt, split the key, and return a carrier plus separate share data |
 | `POST` | `/api/recover` | Recover and authenticate a payload using an image and shares |
@@ -64,13 +74,13 @@ The app has no database and does not retain inputs or generated outputs between 
 
 ## Limits and security notes
 
-- StegoVault is an educational, single-user local prototype. It has no account system, multi-user authorization, remote deployment protections, or audit store.
-- It only binds to loopback by default. Do not expose it to a public network.
-- The cover must be a static PNG, JPEG, or WebP, no side larger than 8192 pixels and no more than 12 million pixels. API upload limits are 20 MB for an image and 1 MB for a payload file. Real DCT capacity is much lower than the upload limit and depends on image dimensions and structure.
+- StegoVault is an educational prototype. It has no account system, multi-user authorization, or audit store. Its public demo mode includes request limits but is not a production security boundary.
+- The local start script binds to loopback. The optional Render service is public and processes uploads sent to that hosted service; use only non-sensitive demo content there.
+- The cover must be a static PNG, JPEG, or WebP, no side larger than 8192 pixels and no more than 12 million pixels locally. The Render demo limits images to about one million pixels. API upload limits are 20 MB for an image and 1 MB for a payload file. Real DCT capacity is much lower than the upload limit and depends on image dimensions and structure.
 - DCT embedding in this implementation is designed for lossless PNG preservation. JPEG recompression, resizing, color conversion, and some image editors can destroy the payload. The Arnold transform does not add secrecy.
 - A `.svshare` file reveals no direct key fragment without the configured threshold, but shares are sensitive. Anyone who obtains enough shares and the carrier can recover the payload. Never distribute the full set alongside the image.
 - Do not use this prototype as a substitute for a reviewed encryption product, secure key management, or a threat-modelled deployment. There has been no independent cryptographic or steganographic audit.
-- Error text, file names, and payload contents are not intentionally logged. The app sends no data to an external service.
+- Error text, file names, and payload contents are not intentionally logged. In local mode the app sends no data to an external service.
 
 ## Development
 
